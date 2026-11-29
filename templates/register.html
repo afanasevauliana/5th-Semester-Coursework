@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация в учебном планировщике</title>
+  <link rel="stylesheet" href="{% static 'auth.css' %}">
+</head>
+<body>
+  <main class="auth-card">
+    <h1>Учебный планировщик</h1>
+    <nav class="auth-switch" aria-label="Вход и регистрация">
+      <a href="{% url 'login' %}">Вход</a>
+      <a href="{% url 'register' %}" aria-current="page">Регистрация</a>
+    </nav>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Зарегистрироваться</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,93 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 16px;
+  background: #edf0fb;
+  color: #22263b;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.auth-card {
+  width: min(100%, 420px);
+  padding: clamp(18px, 5vw, 32px);
+  border: 1px solid #d8def0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+h1 {
+  margin: 0 0 20px;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 6px;
+  background: #edf0fb;
+}
+
+.auth-switch a,
+button {
+  padding: 10px 8px;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: #343e80;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+.auth-switch [aria-current="page"],
+button {
+  background: #4655a6;
+  color: white;
+}
+
+label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+input:not([type="hidden"]) {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #a5aec7;
+  border-radius: 4px;
+  font: inherit;
+}
+
+button {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #39468b;
+}
+
+.helptext {
+  color: #535b70;
+  font-size: 0.875rem;
+}
+
+.errorlist {
+  color: #a32135;
+}
