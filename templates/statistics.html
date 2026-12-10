@@ -1,0 +1,72 @@
+{% load static l10n %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Статистика · Учебный планировщик</title>
+  <link rel="stylesheet" href="{% static 'calendar.css' %}">
+</head>
+<body>
+  <main class="statistics">
+    <nav aria-label="Разделы планировщика">
+      <a href="{% url 'task_list' %}">← К календарю</a>
+    </nav>
+    <h1>Статистика</h1>
+
+    <nav class="statistics-year" aria-label="Выбор года">
+      {% if previous_year %}
+        <a class="button-link" href="?year={{ previous_year|unlocalize }}&amp;month={{ selected.number }}"
+           aria-label="Предыдущий год">←</a>
+      {% endif %}
+      <strong>{{ year|unlocalize }}</strong>
+      {% if next_year %}
+        <a class="button-link" href="?year={{ next_year|unlocalize }}&amp;month={{ selected.number }}"
+           aria-label="Следующий год">→</a>
+      {% endif %}
+    </nav>
+
+    <section class="statistics-summary" aria-labelledby="statistics-month">
+      <h2 id="statistics-month">{{ selected.date|date:"F Y" }}</h2>
+      <p class="statistics-count"><strong>{{ selected.completed }} из {{ selected.total }} выполнено</strong></p>
+      {% if selected.total %}
+        <div class="month-progress" aria-hidden="true"
+             style="--completed: {{ selected.percent|unlocalize }}%"></div>
+        <p>{{ selected.completed }} выполнено · {{ selected.remaining }} не выполнено</p>
+      {% else %}
+        <p>На этот месяц пока нет задач.</p>
+      {% endif %}
+    </section>
+
+    <section class="statistics-chart" aria-labelledby="statistics-year-chart">
+      <h2 id="statistics-year-chart">Задачи по месяцам</h2>
+      <ul class="statistics-legend">
+        <li class="legend-completed">Выполнено</li>
+        <li class="legend-remaining">Не выполнено</li>
+      </ul>
+      <div class="year-chart-scroll">
+        <ul class="year-chart">
+          {% for month in months %}
+            <li>
+              <a class="year-month" href="?year={{ year|unlocalize }}&amp;month={{ month.number }}"
+                 {% if month.number == selected.number %}aria-current="true"{% endif %}
+                 aria-label="{{ month.date|date:'F' }}: {{ month.completed }} из {{ month.total }} выполнено"
+                 title="{{ month.completed }} из {{ month.total }} выполнено">
+                <span class="year-column" aria-hidden="true">
+                  {% if month.total %}
+                    <span class="year-bar"
+                          style="--height: {{ month.height|unlocalize }}%; --completed: {{ month.percent|unlocalize }}%"></span>
+                  {% else %}
+                    <span class="year-zero">0</span>
+                  {% endif %}
+                </span>
+                <span>{{ month.date|date:"M" }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

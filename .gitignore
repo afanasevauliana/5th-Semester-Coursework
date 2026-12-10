@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+.idea/
+/main.py/
+
+# Локальные базы, резервные копии и архивы развёртывания
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+/*.zip
+
+# Приватные материалы курсовой
+/README.md
+/Заметки.md
+/COURSEWORK-REPORT.md
+
+# Локальные настройки и секреты
+.env
+.env.*
+.study-planner-secret

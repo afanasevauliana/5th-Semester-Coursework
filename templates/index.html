@@ -1,17 +1,186 @@
+{% load static %}
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Учебный планировщик</title>
+  <link rel="stylesheet" href="{% static 'calendar.css' %}">
+  <script src="{% static 'planner.js' %}" defer></script>
+  <script src="{% static 'timer-completion.js' %}" defer></script>
 </head>
 <body>
+  {% include "timer-completion.html" %}
   <main>
     <h1>Мои учебные задачи</h1>
-    <p>Вы вошли как {{ username }}.</p>
-    <form method="post" action="{% url 'logout' %}">
-      {% csrf_token %}
-      <button type="submit">Выйти</button>
-    </form>
+
+    <div class="planner-layout">
+      <section class="calendar">
+        <nav aria-label="Переключение месяцев">
+          <h2>
+            {% if previous_month %}
+              <a href="?month={{ previous_month|date:'Y-m' }}&amp;date={{ selected_date|date:'Y-m-d' }}"
+                aria-label="Предыдущий месяц">←</a>
+            {% endif %}
+            {{ month_start|date:"F Y" }}
+            {% if next_month %}
+              <a href="?month={{ next_month|date:'Y-m' }}&amp;date={{ selected_date|date:'Y-m-d' }}"
+                aria-label="Следующий месяц">→</a>
+            {% endif %}
+          </h2>
+        </nav>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Пн</th>
+              <th scope="col">Вт</th>
+              <th scope="col">Ср</th>
+              <th scope="col">Чт</th>
+              <th scope="col">Пт</th>
+              <th scope="col">Сб</th>
+              <th scope="col">Вс</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for week in weeks %}
+              <tr>
+                {% for day in week %}
+                  <td>
+                    {% if day %}
+                      {% if day == selected_date %}
+                        <strong>{{ day.day }}</strong>
+                      {% else %}
+                        <a href="?month={{ month_start|date:'Y-m' }}&amp;date={{ day|date:'Y-m-d' }}"
+                           {% if day in days_with_unfinished_tasks %}
+                             class="has-tasks has-unfinished-tasks" aria-label="{{ day.day }} — есть невыполненные задачи"
+                           {% elif day in days_with_tasks %}
+                             class="has-tasks" aria-label="{{ day.day }} — все задачи выполнены"
+                           {% endif %}>{{ day.day }}</a>
+                      {% endif %}
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <form method="post" class="add-task">
+          {% csrf_token %}
+          <label for="task-title">Задача</label>
+          <input id="task-title" name="title" maxlength="250" value="{{ title }}" required>
+          <label for="task-duration">Время на выполнение, мин</label>
+          <input id="task-duration" name="duration_minutes" type="number"
+                 min="1" max="360" step="1" value="{{ duration_input }}">
+          <button type="submit" class="primary-button">Добавить</button>
+          <label class="task-reschedule">
+            <input type="checkbox" name="auto_reschedule" value="1"
+                   {% if auto_reschedule %}checked{% endif %}>
+            Переносить задачу, если она не выполнена
+          </label>
+
+          {% if error %}
+            <p class="form-error" role="alert">{{ error }}</p>
+          {% endif %}
+        </form>
+        <nav class="calendar-links" aria-label="Разделы планировщика">
+          <a class="button-link" href="{% url 'timer' %}">Таймер</a>
+          <a class="button-link" href="{% url 'statistics' %}">Статистика</a>
+        </nav>
+      </section>
+
+      <section class="day-tasks">
+        <h2>Задачи на {{ selected_date|date:"j E" }}</h2>
+        <ul class="task-list">
+          {% for task in tasks %}
+            {% with editing_id=task.pk|stringformat:"s" %}
+            <li class="task-row"{% if editing_id == edit_task_id %} data-editing{% endif %}>
+              <form method="post" class="task-completion-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="set_completed">
+                <input type="hidden" name="task_id" value="{{ task.pk }}">
+                <input type="hidden" name="is_completed" value="{{ task.is_completed|yesno:'0,1' }}">
+                <button type="submit" class="task-check"
+                        aria-label="Выполнена задача «{{ task.title }}»"
+                        aria-pressed="{{ task.is_completed|yesno:'true,false' }}">
+                  <span aria-hidden="true">{% if task.is_completed %}✓{% endif %}</span>
+                </button>
+              </form>
+              <div class="task-description">
+                <span class="task-title{% if task.is_completed %} task-completed{% endif %}">{{ task.title }}</span>
+                {% if task.duration_minutes %}
+                  <span class="task-duration"> · {{ task.duration_minutes }} мин</span>
+                {% endif %}
+              </div>
+              <details class="task-actions">
+                <summary aria-label="Действия для задачи «{{ task.title }}»">
+                  <span aria-hidden="true">⋯</span>
+                </summary>
+                <div class="task-actions-panel">
+                  <button type="button" data-edit>Редактировать</button>
+                  <button type="button" class="danger-text" data-confirm-delete>
+                    Удалить
+                  </button>
+                </div>
+              </details>
+              <form method="post" class="task-edit">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" name="task_id" value="{{ task.pk }}">
+                <label for="edit-title-{{ task.pk }}">Задача</label>
+                <input id="edit-title-{{ task.pk }}" name="new_title"
+                       value="{% if editing_id == edit_task_id %}{{ edit_title }}{% else %}{{ task.title }}{% endif %}"
+                       maxlength="250" required>
+                <label for="edit-duration-{{ task.pk }}">Время на выполнение, мин</label>
+                <input id="edit-duration-{{ task.pk }}" name="duration_minutes" type="number"
+                       min="1" max="360" step="1"
+                       value="{% if editing_id == edit_task_id %}{{ edit_duration_minutes }}{% else %}{{ task.duration_minutes|default_if_none:'' }}{% endif %}"
+                       data-original-value="{{ task.duration_minutes|default_if_none:'' }}">
+                <label class="task-reschedule">
+                  <input type="checkbox" name="auto_reschedule" value="1"
+                         {% if editing_id == edit_task_id %}{% if edit_auto_reschedule %}checked{% endif %}{% elif task.auto_reschedule %}checked{% endif %}
+                         data-original-checked="{{ task.auto_reschedule|yesno:'true,false' }}">
+                  Переносить задачу, если она не выполнена
+                </label>
+                <div class="form-controls">
+                  <button type="submit" class="primary-button">Сохранить</button>
+                  <button type="button" data-cancel-edit>Отмена</button>
+                </div>
+                {% if editing_id == edit_task_id %}
+                  <p class="form-error" role="alert">{{ edit_error }}</p>
+                {% endif %}
+              </form>
+            </li>
+            {% endwith %}
+          {% empty %}
+            <li class="empty-tasks">На этот день задач нет.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <footer>
+      <p>Вы вошли как {{ username }}.</p>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Выйти</button>
+      </form>
+    </footer>
   </main>
+  <dialog id="delete-task-dialog" aria-labelledby="delete-task-heading">
+    <h2 id="delete-task-heading">Удалить задачу?</h2>
+    <p id="delete-task-title"></p>
+    <div class="form-controls">
+      <form method="dialog">
+        <button autofocus>Отмена</button>
+      </form>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="task_id">
+        <button type="submit" class="danger-button">Удалить</button>
+      </form>
+    </div>
+  </dialog>
 </body>
 </html>

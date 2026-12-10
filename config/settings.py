@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Настройки локального сервера разработки.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-local-study-planner")
 DEBUG = True
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.1.105", "192.168.1.148"]
 
 ROOT_URLCONF = "config.urls"
 
@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.sessions",
     "django.contrib.staticfiles",
+    "tasks",
 ]
 
 MIDDLEWARE = [

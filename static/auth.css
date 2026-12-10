@@ -9,14 +9,14 @@ body {
   margin: 0;
   padding: 16px;
   background: #edf0fb;
-  color: #22263b;
+  color: #263d80;
   font: 1rem/1.5 system-ui, sans-serif;
 }
 
 .auth-card {
   width: min(100%, 420px);
   padding: clamp(18px, 5vw, 32px);
-  border: 1px solid #d8def0;
+  border: 1px solid #a5aec7;
   border-radius: 10px;
   background: #fff;
 }
@@ -46,7 +46,7 @@ button {
 }
 
 .auth-switch a {
-  color: #343e80;
+  color: #263d80;
   text-decoration: none;
 }
 

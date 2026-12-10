@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Таймер · Учебный планировщик</title>
+  <link rel="stylesheet" href="{% static 'calendar.css' %}">
+  <script src="{% static 'timer-completion.js' %}" defer></script>
+  <script src="{% static 'timer.js' %}" defer></script>
+</head>
+<body>
+  {% include "timer-completion.html" %}
+  <main>
+    <nav aria-label="Разделы планировщика">
+      <a href="{% url 'task_list' %}">← К календарю</a>
+    </nav>
+    <h1>Таймер</h1>
+    <div class="timer">
+      <p id="timer-display" role="timer">25:00</p>
+      <div class="form-controls">
+        <button type="button" class="primary-button" id="timer-start">Старт</button>
+        <button type="button" id="timer-pause" disabled>Пауза</button>
+        <button type="button" id="timer-reset">Сброс</button>
+      </div>
+      <div class="timer-task">
+        <label for="timer-task">Задача</label>
+        <select id="timer-task">
+          <option value="" data-minutes="25">Без задачи</option>
+          {% for task in timed_tasks %}
+            <option value="{{ task.pk|stringformat:'d' }}"
+                    data-minutes="{{ task.duration_minutes|stringformat:'d' }}">
+              {{ task.title }} · {{ task.duration_minutes }} мин
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

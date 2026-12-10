@@ -1,0 +1,4 @@
+<form id="timer-completion" method="post" action="{% url 'complete_timed_task' %}"
+      data-user-id="{{ timer_user_id|stringformat:'d' }}" hidden>
+  {% csrf_token %}
+</form>
