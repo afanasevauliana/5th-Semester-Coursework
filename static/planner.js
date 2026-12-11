@@ -25,7 +25,8 @@ taskList.addEventListener("click", (event) => {
   const actions = row.querySelector(".task-actions");
   const summary = actions.querySelector("summary");
   const title = row.querySelector(".task-title").textContent;
-  const titleInput = row.querySelector("[name='new_title']");
+  const editForm = row.querySelector(".task-edit");
+  const titleInput = editForm.querySelector("[name='new_title'], [name$='-title']");
   actions.open = false;
 
   if (action.hasAttribute("data-edit")) {
@@ -35,10 +36,18 @@ taskList.addEventListener("click", (event) => {
   } else if (action.hasAttribute("data-cancel-edit")) {
     row.removeAttribute("data-editing");
     titleInput.value = title;
-    const durationInput = row.querySelector("[name='duration_minutes']");
-    durationInput.value = durationInput.dataset.originalValue;
-    const rescheduleInput = row.querySelector("[name='auto_reschedule']");
-    rescheduleInput.checked = rescheduleInput.dataset.originalChecked === "true";
+    const durationInput = editForm.querySelector("[name='duration_minutes'], [name$='-duration_minutes']");
+    durationInput.value = durationInput.dataset.originalValue ?? editForm.dataset.originalDuration;
+    const rescheduleInput = editForm.querySelector("[name='auto_reschedule']");
+    if (rescheduleInput) {
+      rescheduleInput.checked = rescheduleInput.dataset.originalChecked === "true";
+    }
+    const dateInput = editForm.querySelector("input[type='date']");
+    if (dateInput) dateInput.value = "";
+    for (const invalidInput of editForm.querySelectorAll("[aria-invalid]")) {
+      invalidInput.removeAttribute("aria-invalid");
+      invalidInput.removeAttribute("aria-describedby");
+    }
     row.querySelector(".form-error")?.remove();
     summary.focus();
   } else if (action.hasAttribute("data-confirm-delete")) {

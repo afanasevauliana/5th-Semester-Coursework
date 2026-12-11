@@ -1,0 +1,15 @@
+<dialog id="delete-task-dialog" aria-labelledby="delete-task-heading">
+  <h2 id="delete-task-heading">Удалить задачу?</h2>
+  <p id="delete-task-title"></p>
+  <div class="form-controls">
+    <form method="dialog">
+      <button autofocus>Отмена</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="task_id">
+      <button type="submit" class="danger-button">Удалить</button>
+    </form>
+  </div>
+</dialog>

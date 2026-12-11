@@ -84,6 +84,7 @@
           {% endif %}
         </form>
         <nav class="calendar-links" aria-label="Разделы планировщика">
+          <a class="button-link" href="{% url 'task_queue' %}">Список</a>
           <a class="button-link" href="{% url 'timer' %}">Таймер</a>
           <a class="button-link" href="{% url 'statistics' %}">Статистика</a>
         </nav>
@@ -112,17 +113,7 @@
                   <span class="task-duration"> · {{ task.duration_minutes }} мин</span>
                 {% endif %}
               </div>
-              <details class="task-actions">
-                <summary aria-label="Действия для задачи «{{ task.title }}»">
-                  <span aria-hidden="true">⋯</span>
-                </summary>
-                <div class="task-actions-panel">
-                  <button type="button" data-edit>Редактировать</button>
-                  <button type="button" class="danger-text" data-confirm-delete>
-                    Удалить
-                  </button>
-                </div>
-              </details>
+              {% include "task-actions.html" %}
               <form method="post" class="task-edit">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="edit">
@@ -167,20 +158,6 @@
       </form>
     </footer>
   </main>
-  <dialog id="delete-task-dialog" aria-labelledby="delete-task-heading">
-    <h2 id="delete-task-heading">Удалить задачу?</h2>
-    <p id="delete-task-title"></p>
-    <div class="form-controls">
-      <form method="dialog">
-        <button autofocus>Отмена</button>
-      </form>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="delete">
-        <input type="hidden" name="task_id">
-        <button type="submit" class="danger-button">Удалить</button>
-      </form>
-    </div>
-  </dialog>
+  {% include "delete-task-dialog.html" %}
 </body>
 </html>

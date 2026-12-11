@@ -4,15 +4,19 @@ from django import forms
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import LoginView, LogoutView
-from django.db.models import Count, Q
+from django.db import transaction
+from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import ExtractMonth
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import path
-from django.views.decorators.http import require_POST
-from tasks.models import Task
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
+from tasks.models import FocusSession, Task
 
 task_duration_field = forms.IntegerField(
+    label="Время на выполнение, мин",
     required=False,
     min_value=1,
     max_value=360,
@@ -22,6 +26,25 @@ task_duration_field = forms.IntegerField(
         "max_value": "Введи время от 1 до 360 минут.",
     },
 )
+
+
+class TaskQueueForm(forms.Form):
+    title = forms.CharField(label="Задача", max_length=250)
+    duration_minutes = task_duration_field
+
+
+class TaskQueueEditForm(TaskQueueForm):
+    planned_date = forms.DateField(
+        label="Дата в календаре",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+
+class FocusSessionForm(forms.Form):
+    session_id = forms.UUIDField()
+    duration_minutes = forms.IntegerField(min_value=0, max_value=360)
+    completed_at = forms.DateTimeField()
 
 
 def reschedule_overdue_tasks(user, today):
@@ -191,15 +214,103 @@ def task_list(request):
         })
 
 @login_required
+def task_queue(request):
+    tasks = Task.objects.filter(owner=request.user, planned_date__isnull=True)
+    create_form = TaskQueueForm()
+    edit_form = None
+    edit_task_id = None
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "create":
+            create_form = TaskQueueForm(request.POST)
+            if create_form.is_valid():
+                tasks.create(owner=request.user, **create_form.cleaned_data)
+                return redirect("task_queue")
+        elif action in {"edit", "set_completed", "delete"}:
+            task_id = request.POST.get("task_id", "")
+            if not (task_id.isascii() and task_id.isdecimal() and len(task_id) <= 19):
+                return HttpResponseBadRequest()
+            matching_task = tasks.filter(pk=int(task_id))
+            if action == "delete":
+                matching_task.delete()
+                return redirect("task_queue")
+            if action == "set_completed":
+                completed = request.POST.get("is_completed")
+                if completed not in {"0", "1"}:
+                    return HttpResponseBadRequest()
+                matching_task.update(is_completed=completed == "1")
+                return redirect("task_queue")
+
+            task = matching_task.first()
+            if task is None:
+                return redirect("task_queue")
+            edit_task_id = task.pk
+            edit_form = TaskQueueEditForm(request.POST, prefix=f"task-{task.pk}")
+            if edit_form.is_valid():
+                matching_task.update(**edit_form.cleaned_data)
+                return redirect("task_queue")
+        else:
+            return HttpResponseBadRequest()
+
+    rows = [
+        (task, edit_form if task.pk == edit_task_id else TaskQueueEditForm(
+            prefix=f"task-{task.pk}",
+            initial={"title": task.title, "duration_minutes": task.duration_minutes},
+        ))
+        for task in tasks.order_by("is_completed", "pk")
+    ]
+    return render(request, "task-list.html", {
+        "create_form": create_form,
+        "rows": rows,
+        "timer_user_id": request.user.pk,
+    })
+
+
+@login_required
 def timer(request):
-    timed_tasks = Task.objects.filter(
-        owner=request.user,
+    return render(request, "timer.html", {
+        "timed_tasks": timed_tasks_for(request.user).order_by("planned_date", "id"),
+        "selected_task_id": request.GET.get("task", ""),
+        "timer_user_id": request.user.pk,
+    })
+
+
+def timed_tasks_for(user):
+    return Task.objects.filter(
+        owner=user,
         is_completed=False,
         duration_minutes__isnull=False,
-    ).order_by("planned_date", "id")
-    return render(request, "timer.html", {
-        "timed_tasks": timed_tasks,
-        "timer_user_id": request.user.pk,
+    )
+
+
+@login_required
+@require_GET
+@never_cache
+def timer_suggestions(request):
+    try:
+        minutes = task_duration_field.clean(request.GET.get("minutes"))
+    except forms.ValidationError:
+        return HttpResponseBadRequest()
+    if minutes is None:
+        return HttpResponseBadRequest()
+
+    remaining = minutes
+    suggestions = []
+    candidates = timed_tasks_for(request.user).filter(duration_minutes__range=(1, minutes))
+    candidates = candidates.order_by(F("planned_date").asc(nulls_last=True), "pk")
+    for task_id, title, duration in candidates.values_list("pk", "title", "duration_minutes").iterator():
+        if duration > remaining:
+            continue
+        suggestions.append({"id": str(task_id), "title": title, "minutes": duration})
+        remaining -= duration
+        if remaining == 0:
+            break
+
+    return JsonResponse({
+        "tasks": suggestions,
+        "total_minutes": minutes - remaining,
+        "remaining_minutes": remaining,
     })
 
 
@@ -243,12 +354,24 @@ def statistics(request):
             "height": total * 100 / max_total,
         })
 
+    focus_sessions = FocusSession.objects.filter(owner=request.user)
+    focus_today = timezone.localdate()
+    week_start = focus_today - timedelta(days=focus_today.weekday())
+    week_minutes = focus_sessions.filter(
+        completed_at__date__range=(week_start, week_start + timedelta(days=6)),
+    ).aggregate(minutes=Sum("duration_minutes", default=0))["minutes"]
+    week_hours, week_remaining_minutes = divmod(week_minutes, 60)
+
     return render(request, "statistics.html", {
         "year": year,
         "previous_year": year - 1 if year > 1 else None,
         "next_year": year + 1 if year < date.max.year else None,
         "selected": months[selected_month.month - 1],
         "months": months,
+        "timer_user_id": request.user.pk,
+        "focus_sessions": focus_sessions.order_by("-completed_at", "-pk")[:10],
+        "focus_week_hours": week_hours,
+        "focus_week_minutes": week_remaining_minutes,
     })
 
 
@@ -256,15 +379,34 @@ def statistics(request):
 @require_POST
 def complete_timed_task(request):
     task_id = request.POST.get("task_id", "")
-    if not (task_id.isascii() and task_id.isdecimal() and len(task_id) <= 19):
+    if task_id and not (task_id.isascii() and task_id.isdecimal() and len(task_id) <= 19):
         return HttpResponseBadRequest()
 
-    Task.objects.filter(
-        pk=int(task_id),
-        owner=request.user,
-        is_completed=False,
-        duration_minutes__isnull=False,
-    ).update(is_completed=True)
+    tasks = Task.objects.filter(owner=request.user, pk=int(task_id) if task_id else None)
+    if "session_id" not in request.POST:
+        if not task_id:
+            return HttpResponseBadRequest()
+        tasks.filter(is_completed=False, duration_minutes__isnull=False).update(is_completed=True)
+        return HttpResponse(status=204)
+
+    form = FocusSessionForm(request.POST)
+    if not form.is_valid():
+        return HttpResponseBadRequest()
+    data = form.cleaned_data
+    with transaction.atomic():
+        task = tasks.first()
+        _, created = FocusSession.objects.get_or_create(
+            owner=request.user,
+            session_id=data["session_id"],
+            defaults={
+                "task": task,
+                "task_title": task.title if task else "",
+                "duration_minutes": data["duration_minutes"],
+                "completed_at": min(data["completed_at"], timezone.now()),
+            },
+        )
+        if created and task and not task.is_completed:
+            tasks.update(is_completed=True)
     return HttpResponse(status=204)
 
 
@@ -281,7 +423,9 @@ def register(request):
 
 urlpatterns = [
     path("", task_list, name="task_list"),
+    path("list/", task_queue, name="task_queue"),
     path("timer/", timer, name="timer"),
+    path("timer/suggestions/", timer_suggestions, name="timer_suggestions"),
     path("statistics/", statistics, name="statistics"),
     path("timer/complete/", complete_timed_task, name="complete_timed_task"),
     path("register/", register, name="register"),

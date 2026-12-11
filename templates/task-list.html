@@ -1,0 +1,92 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Список · Учебный планировщик</title>
+  <link rel="stylesheet" href="{% static 'calendar.css' %}">
+  <script src="{% static 'planner.js' %}" defer></script>
+  <script src="{% static 'timer-completion.js' %}" defer></script>
+</head>
+<body>
+  {% include "timer-completion.html" %}
+  <main>
+    <h1>Список</h1>
+    <div class="planner-layout">
+      <div class="task-entry">
+        <form method="post" class="add-task">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create">
+          {{ create_form.title.label_tag }}
+          {{ create_form.title }}
+          {{ create_form.duration_minutes.label_tag }}
+          {{ create_form.duration_minutes }}
+          <button type="submit" class="primary-button">Добавить задачу</button>
+          {% if create_form.errors %}
+            <div class="form-error" role="alert">
+              {{ create_form.non_field_errors }}
+              {{ create_form.title.errors }}
+              {{ create_form.duration_minutes.errors }}
+            </div>
+          {% endif %}
+        </form>
+        <nav class="calendar-links" aria-label="Разделы планировщика">
+          <a class="button-link" href="{% url 'task_list' %}">Календарь</a>
+          <a class="button-link" href="{% url 'timer' %}">Таймер</a>
+          <a class="button-link" href="{% url 'statistics' %}">Статистика</a>
+        </nav>
+      </div>
+      <section class="day-tasks">
+        <h2>Задачи</h2>
+        <ul class="task-list">
+          {% for task, edit_form in rows %}
+            <li class="task-row"{% if edit_form.is_bound %} data-editing{% endif %}>
+              <form method="post" class="task-completion-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="set_completed">
+                <input type="hidden" name="task_id" value="{{ task.pk|stringformat:'d' }}">
+                <input type="hidden" name="is_completed" value="{{ task.is_completed|yesno:'0,1' }}">
+                <button type="submit" class="task-check"
+                        aria-label="Выполнена задача «{{ task.title }}»"
+                        aria-pressed="{{ task.is_completed|yesno:'true,false' }}">
+                  <span aria-hidden="true">{% if task.is_completed %}✓{% endif %}</span>
+                </button>
+              </form>
+              <div class="task-description">
+                <span class="task-title{% if task.is_completed %} task-completed{% endif %}">{{ task.title }}</span>
+                {% if task.duration_minutes %}
+                  <span class="task-duration"> · {{ task.duration_minutes }} мин</span>
+                {% endif %}
+              </div>
+              {% include "task-actions.html" with show_timer_link=True %}
+              <form method="post" class="task-edit" data-original-duration="{{ task.duration_minutes|default_if_none:'' }}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" name="task_id" value="{{ task.pk|stringformat:'d' }}">
+                {% for field in edit_form %}
+                  {{ field.label_tag }}
+                  {{ field }}
+                {% endfor %}
+                <div class="form-controls">
+                  <button type="submit" class="primary-button">Сохранить</button>
+                  <button type="button" data-cancel-edit>Отмена</button>
+                </div>
+                {% if edit_form.errors %}
+                  <div class="form-error" role="alert">
+                    {{ edit_form.non_field_errors }}
+                    {% for field in edit_form %}{{ field.errors }}{% endfor %}
+                  </div>
+                {% endif %}
+              </form>
+            </li>
+          {% empty %}
+            <li class="empty-tasks">В списке пока нет задач.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </main>
+  {% include "delete-task-dialog.html" %}
+</body>
+</html>

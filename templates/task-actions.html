@@ -1,0 +1,12 @@
+<details class="task-actions">
+  <summary aria-label="Действия для задачи «{{ task.title }}»">
+    <span aria-hidden="true">⋯</span>
+  </summary>
+  <div class="task-actions-panel">
+    <button type="button" data-edit>Редактировать</button>
+    {% if show_timer_link and task.duration_minutes and not task.is_completed %}
+      <a class="button-link" data-task-timer href="{% url 'timer' %}?task={{ task.pk|stringformat:'d' }}">К таймеру</a>
+    {% endif %}
+    <button type="button" class="danger-text" data-confirm-delete>Удалить</button>
+  </div>
+</details>

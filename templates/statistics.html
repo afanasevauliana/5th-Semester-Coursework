@@ -6,11 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Статистика · Учебный планировщик</title>
   <link rel="stylesheet" href="{% static 'calendar.css' %}">
+  <script src="{% static 'timer-completion.js' %}" defer></script>
 </head>
 <body>
+  {% include "timer-completion.html" %}
   <main class="statistics">
     <nav aria-label="Разделы планировщика">
-      <a href="{% url 'task_list' %}">← К календарю</a>
+      <a class="button-link" href="{% url 'task_list' %}">Календарь</a>
+      <a class="button-link" href="{% url 'task_queue' %}">Список</a>
+      <a class="button-link" href="{% url 'timer' %}">Таймер</a>
     </nav>
     <h1>Статистика</h1>
 
@@ -66,6 +70,26 @@
           {% endfor %}
         </ul>
       </div>
+    </section>
+
+    <section id="focus-history" class="focus-history" aria-labelledby="focus-history-heading">
+      <h2 id="focus-history-heading">Фокус-сессии</h2>
+      <p class="statistics-count">
+        На этой неделе — <strong>{% if focus_week_hours %}{{ focus_week_hours }} ч{% if focus_week_minutes %} {{ focus_week_minutes }} мин{% endif %}{% else %}{{ focus_week_minutes }} мин{% endif %}</strong>
+      </p>
+      {% if focus_sessions %}
+        <ul class="focus-session-list" aria-label="Последние фокус-сессии">
+          {% for session in focus_sessions %}
+            <li>
+              <time datetime="{{ session.completed_at|date:'c' }}">{{ session.completed_at|date:'j E Y' }}</time>
+              <span>{{ session.task_title|default:'Без задачи' }}</span>
+              <span>{{ session.duration_minutes }} мин</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Пока нет завершённых фокус-сессий.</p>
+      {% endif %}
     </section>
   </main>
 </body>

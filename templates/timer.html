@@ -13,11 +13,21 @@
   {% include "timer-completion.html" %}
   <main>
     <nav aria-label="Разделы планировщика">
-      <a href="{% url 'task_list' %}">← К календарю</a>
+      <a class="button-link" href="{% url 'task_list' %}">Календарь</a>
+      <a class="button-link" href="{% url 'task_queue' %}">Список</a>
     </nav>
     <h1>Таймер</h1>
     <div class="timer">
       <p id="timer-display" role="timer">25:00</p>
+      <div id="timer-duration-controls">
+        <div class="timer-minute-controls">
+          <button type="button" id="timer-minute-down" aria-label="Уменьшить на 1 минуту">‹</button>
+          <output id="timer-minute-value" for="timer-minutes timer-minute-down timer-minute-up">25 мин</output>
+          <button type="button" id="timer-minute-up" aria-label="Увеличить на 1 минуту">›</button>
+        </div>
+        <input id="timer-minutes" type="range" min="1" max="360" step="1" value="25"
+               aria-label="Длительность таймера в минутах">
+      </div>
       <div class="form-controls">
         <button type="button" class="primary-button" id="timer-start">Старт</button>
         <button type="button" id="timer-pause" disabled>Пауза</button>
@@ -26,14 +36,25 @@
       <div class="timer-task">
         <label for="timer-task">Задача</label>
         <select id="timer-task">
-          <option value="" data-minutes="25">Без задачи</option>
+          <option value="">Без задачи</option>
           {% for task in timed_tasks %}
-            <option value="{{ task.pk|stringformat:'d' }}"
+            {% with task_id=task.pk|stringformat:'d' %}
+            <option value="{{ task_id }}"{% if task_id == selected_task_id %} selected{% endif %}
                     data-minutes="{{ task.duration_minutes|stringformat:'d' }}">
               {{ task.title }} · {{ task.duration_minutes }} мин
             </option>
+            {% endwith %}
           {% endfor %}
         </select>
+        <button type="button" id="timer-suggest" data-url="{% url 'timer_suggestions' %}"
+                aria-controls="timer-suggestions" disabled>Подобрать задачи</button>
+        <div id="timer-suggestions">
+          <p id="timer-suggestion-status" class="timer-suggestion-status" role="status"></p>
+          <fieldset id="timer-suggestion-choices" class="timer-suggestion-choices"
+                    aria-label="Предложенные задачи" hidden>
+            <ul id="timer-suggestion-list" class="timer-suggestion-list"></ul>
+          </fieldset>
+        </div>
       </div>
     </div>
   </main>
