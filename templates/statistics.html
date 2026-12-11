@@ -11,12 +11,8 @@
 <body>
   {% include "timer-completion.html" %}
   <main class="statistics">
-    <nav aria-label="Разделы планировщика">
-      <a class="button-link" href="{% url 'task_list' %}">Календарь</a>
-      <a class="button-link" href="{% url 'task_queue' %}">Список</a>
-      <a class="button-link" href="{% url 'timer' %}">Таймер</a>
-    </nav>
-    <h1>Статистика</h1>
+    {% include "planner-nav.html" with current_section="statistics" only %}
+    <div class="planner-divider" aria-hidden="true"></div>
 
     <nav class="statistics-year" aria-label="Выбор года">
       {% if previous_year %}

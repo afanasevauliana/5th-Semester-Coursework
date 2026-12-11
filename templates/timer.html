@@ -12,11 +12,8 @@
 <body>
   {% include "timer-completion.html" %}
   <main>
-    <nav aria-label="Разделы планировщика">
-      <a class="button-link" href="{% url 'task_list' %}">Календарь</a>
-      <a class="button-link" href="{% url 'task_queue' %}">Список</a>
-    </nav>
-    <h1>Таймер</h1>
+    {% include "planner-nav.html" with current_section="timer" only %}
+    <div class="planner-divider" aria-hidden="true"></div>
     <div class="timer">
       <p id="timer-display" role="timer">25:00</p>
       <div id="timer-duration-controls">

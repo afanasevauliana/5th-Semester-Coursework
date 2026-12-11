@@ -12,7 +12,8 @@
 <body>
   {% include "timer-completion.html" %}
   <main>
-    <h1>Список</h1>
+    {% include "planner-nav.html" with current_section="task_queue" only %}
+    <div class="planner-divider" aria-hidden="true"></div>
     <div class="planner-layout">
       <div class="task-entry">
         <form method="post" class="add-task">
@@ -31,11 +32,6 @@
             </div>
           {% endif %}
         </form>
-        <nav class="calendar-links" aria-label="Разделы планировщика">
-          <a class="button-link" href="{% url 'task_list' %}">Календарь</a>
-          <a class="button-link" href="{% url 'timer' %}">Таймер</a>
-          <a class="button-link" href="{% url 'statistics' %}">Статистика</a>
-        </nav>
       </div>
       <section class="day-tasks">
         <h2>Задачи</h2>

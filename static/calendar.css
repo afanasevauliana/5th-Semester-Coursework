@@ -51,6 +51,27 @@ button,
 button:hover,
 .button-link:hover { background: #edf0fb; }
 
+.planner-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.planner-nav .button-link { justify-content: center; }
+
+.planner-nav [aria-current="page"] {
+  color: #fff;
+  background: #4655a6;
+  border-color: #4655a6;
+}
+
+.planner-nav [aria-current="page"]:hover { background: #39468b; }
+
+@media (max-width: 480px) {
+  .planner-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 :focus-visible {
   outline: 2px solid #4655a6;
   outline-offset: 2px;
@@ -76,6 +97,12 @@ input:not([type="hidden"]):not([type="checkbox"]):not([type="range"]),
 .primary-button:hover { background: #39468b; }
 .danger-button { background: #a32135; }
 .danger-button:hover { background: #82192a; }
+
+.planner-divider {
+  height: 1px;
+  margin-bottom: 20px;
+  background: #a5aec7;
+}
 
 .planner-layout {
   display: grid;
@@ -198,17 +225,6 @@ input:not([type="hidden"]):not([type="checkbox"]):not([type="range"]),
   flex-shrink: 0;
   margin: 0.3em 0 0;
   accent-color: #4655a6;
-}
-
-.calendar-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.calendar-links .button-link {
-  justify-content: center;
 }
 
 .form-controls {
